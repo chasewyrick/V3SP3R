@@ -40,7 +40,7 @@ struct OpenRouterClient {
 
         var body: [String: Any] = [
             "model": model.trimmingCharacters(in: .whitespacesAndNewlines),
-            "messages": messages.map(Self.wireMessage),
+            "messages": messages.map { Self.wireMessage($0) },
             "tool_choice": "auto",
         ]
         if !tools.isEmpty { body["tools"] = tools }

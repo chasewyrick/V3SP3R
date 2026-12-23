@@ -18,9 +18,7 @@ struct DeviceView: View {
         }
         .navigationTitle("Device")
         .onAppear { flipper.prepare() }
-        .refreshable {
-            if flipper.isConnected { await flipper.refreshInfo() }
-        }
+        .refreshable { await flipper.refreshIfConnected() }
     }
 
     // MARK: - Connection

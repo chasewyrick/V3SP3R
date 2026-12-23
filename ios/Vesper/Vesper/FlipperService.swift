@@ -152,6 +152,11 @@ final class FlipperService: ObservableObject {
         ble?.disconnect()
     }
 
+    /// Async-safe wrapper for SwiftUI's `.refreshable` action.
+    func refreshIfConnected() async {
+        if isConnected { await refreshInfo() }
+    }
+
     // MARK: - Device info
 
     func refreshInfo() async {

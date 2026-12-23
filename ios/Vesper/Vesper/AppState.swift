@@ -21,6 +21,7 @@ final class AppState: ObservableObject {
     private var history: [LLMMessage] = []
     private var approvalContinuations: [UUID: CheckedContinuation<Bool, Never>] = [:]
     private var runTask: Task<Void, Never>?
+    private var currentRunID = UUID()
 
     private static let modelKey = "vesper.model"
     private static let defaultModel = "anthropic/claude-sonnet-4"
@@ -73,6 +74,7 @@ final class AppState: ObservableObject {
             pendingApproval = nil
             approvalContinuations.removeValue(forKey: pending.id)?.resume(returning: false)
         }
+        currentRunID = UUID()
         runTask?.cancel()
         runTask = nil
         isSending = false
@@ -88,10 +90,12 @@ final class AppState: ObservableObject {
         input = ""
         chat.append(ChatEntry(.user(text)))
         history.append(LLMMessage(role: "user", content: text))
+        let runID = UUID()
+        currentRunID = runID
         isSending = true
         runTask?.cancel()
         runTask = Task { @MainActor [weak self] in
-            await self?.runAgentLoop()
+            await self?.runAgentLoop(runID: runID)
         }
     }
 
@@ -118,10 +122,12 @@ final class AppState: ObservableObject {
 
     // MARK: - Agent loop
 
-    private func runAgentLoop() async {
+    private func runAgentLoop(runID: UUID) async {
         defer {
-            isSending = false
-            runTask = nil
+            if currentRunID == runID {
+                isSending = false
+                runTask = nil
+            }
         }
         let client = OpenRouterClient(apiKey: apiKey, model: model)
         let toolSchemas = ToolCatalog.all.map { $0.openAIDefinition() }
@@ -152,6 +158,7 @@ final class AppState: ObservableObject {
             for call in completion.toolCalls {
                 if Task.isCancelled { return }
                 let outcome = await handleToolCall(call)
+                if Task.isCancelled { return }
                 history.append(LLMMessage(role: "tool", content: outcome.text, toolCallID: call.id))
                 chat.append(ChatEntry(.tool(name: call.function.name, detail: outcome.summary, success: outcome.success)))
             }
