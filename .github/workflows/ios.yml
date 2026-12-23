@@ -1,0 +1,78 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [ios]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Vesper (unsigned IPA)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios/Vesper
+        run: xcodegen generate
+
+      - name: Compile for iOS Simulator
+        working-directory: ios/Vesper
+        run: |
+          set -o pipefail
+          xcodebuild -project Vesper.xcodeproj -scheme Vesper -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | tail -n 80
+
+      - name: Archive unsigned app
+        working-directory: ios/Vesper
+        run: |
+          set -o pipefail
+          xcodebuild -project Vesper.xcodeproj -scheme Vesper -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/Vesper.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            2>&1 | tee archive.log | tail -n 60
+
+      - name: Package unsigned IPA
+        working-directory: ios/Vesper
+        run: |
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R build/Vesper.xcarchive/Products/Applications/Vesper.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../Vesper-unsigned.ipa Payload
+          ls -lh ../Vesper-unsigned.ipa
+          unzip -l ../Vesper-unsigned.ipa | head -n 20
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vesper-unsigned-ipa
+          path: ios/Vesper/build/Vesper-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-logs
+          path: |
+            ios/Vesper/build.log
+            ios/Vesper/archive.log
+          if-no-files-found: ignore
