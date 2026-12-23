@@ -55,5 +55,10 @@ mentra-bridge/.env
 *.env
 secrets/
 
+# iOS build output
+ios/dist/
+ios/Vesper/build/
+ios/Vesper/*.log
+
 # Crash logs
 crash-reports/
