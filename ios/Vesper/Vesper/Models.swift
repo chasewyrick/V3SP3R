@@ -31,6 +31,10 @@ struct ChatEntry: Identifiable, Equatable {
 
     let id = UUID()
     let kind: Kind
+
+    init(_ kind: Kind) {
+        self.kind = kind
+    }
 }
 
 // MARK: - OpenRouter wire messages
