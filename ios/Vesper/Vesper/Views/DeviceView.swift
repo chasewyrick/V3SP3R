@@ -286,7 +286,7 @@ struct DeviceView: View {
             HStack {
                 Spacer()
                 RemotePad { key, long in
-                    Task { await flipper.press(key: key, long: long) }
+                    Task { await flipper.press(key, long: long) }
                 }
                 Spacer()
             }
