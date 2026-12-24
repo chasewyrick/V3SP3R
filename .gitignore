@@ -62,3 +62,8 @@ ios/Vesper/*.log
 
 # Crash logs
 crash-reports/
+
+# PC app build outputs
+pc/VesperDesktop/build/
+pc/VesperDesktop/dist/
+pc/VesperDesktop/*.spec

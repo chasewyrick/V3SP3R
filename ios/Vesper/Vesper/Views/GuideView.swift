@@ -10,6 +10,7 @@ struct GuideView: View {
     private let videos = GuideVideo.all
     private let wifiResources = GuideResource.wifiRepos
     private let linuxWifiTools = GuideResource.linuxWifiTools
+    private let communityProjects = GuideResource.communityProjects
     private let samplePrompts = [
         "What's my battery level and firmware version?",
         "List the files in /ext and tell me what's there.",
@@ -30,6 +31,7 @@ struct GuideView: View {
                     capabilitiesSection.id(GuideJump.capabilities)
                     videosSection.id(GuideJump.videos)
                     wifiResourcesSection.id(GuideJump.wifi)
+                    communityProjectsSection.id(GuideJump.projects)
                     foldersSection.id(GuideJump.folders)
                     faqSection.id(GuideJump.faq)
                     officialLinksSection.id(GuideJump.links)
@@ -332,6 +334,32 @@ struct GuideView: View {
         }
     }
 
+    // MARK: - Community projects
+
+    private var communityProjectsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            GuideSectionHeader(title: "Community projects & apps", icon: "shippingbox.fill")
+            Text("Open-source firmware, app catalogs, plugin packs, signal libraries and developer tools built by the Flipper Zero community. Links open GitHub; check firmware compatibility before installing anything on your Flipper.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 9) {
+                ForEach(communityProjects) { resource in
+                    if let url = resource.url {
+                        Link(destination: url) {
+                            GuideResourceCard(resource: resource)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            Text("Third-party apps and firmware are not audited by Vesper. Use them only on devices you own or are explicitly authorized to test.")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(VesperTheme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     // MARK: - Folder map
 
     private var foldersSection: some View {
@@ -437,7 +465,7 @@ struct GuideView: View {
 // MARK: - Data models
 
 private enum GuideJump: String, CaseIterable, Hashable {
-    case checklist, walkthrough, prompts, capabilities, videos, wifi, folders, faq, links
+    case checklist, walkthrough, prompts, capabilities, videos, wifi, projects, folders, faq, links
 
     var title: String {
         switch self {
@@ -447,6 +475,7 @@ private enum GuideJump: String, CaseIterable, Hashable {
         case .capabilities: return "Features"
         case .videos: return "Videos"
         case .wifi: return "Wi-Fi repos"
+        case .projects: return "Projects"
         case .folders: return "Folders"
         case .faq: return "Troubleshooting"
         case .links: return "Links"
@@ -461,6 +490,7 @@ private enum GuideJump: String, CaseIterable, Hashable {
         case .capabilities: return "square.grid.2x2.fill"
         case .videos: return "play.rectangle.fill"
         case .wifi: return "wifi"
+        case .projects: return "shippingbox.fill"
         case .folders: return "folder.fill"
         case .faq: return "wrench.and.screwdriver.fill"
         case .links: return "link"
@@ -727,6 +757,138 @@ private struct GuideResource: Identifiable {
             tag: "Packet analysis",
             icon: "waveform",
             urlString: "https://github.com/wireshark/wireshark"
+        ),
+    ]
+
+
+    static let communityProjects: [GuideResource] = [
+        GuideResource(
+            name: "Flipper Application Catalog",
+            repo: "flipperdevices/flipper-application-catalog",
+            blurb: "Official catalog metadata for Flipper apps. Browse and install reviewed apps from Flipper Lab or the official mobile app.",
+            tag: "App catalog",
+            icon: "square.grid.3x3.fill",
+            urlString: "https://github.com/flipperdevices/flipper-application-catalog"
+        ),
+        GuideResource(
+            name: "Awesome Flipper Zero",
+            repo: "djsime1/awesome-flipperzero",
+            blurb: "Huge curated directory of Flipper Zero apps, firmware, guides, hardware modules and developer resources.",
+            tag: "Curated directory",
+            icon: "star.fill",
+            urlString: "https://github.com/djsime1/awesome-flipperzero"
+        ),
+        GuideResource(
+            name: "Flipper Zero Firmware (official)",
+            repo: "flipperdevices/flipperzero-firmware",
+            blurb: "Stock firmware source, documentation and release notes. The stable starting point for official apps.",
+            tag: "Official firmware",
+            icon: "cpu",
+            urlString: "https://github.com/flipperdevices/flipperzero-firmware"
+        ),
+        GuideResource(
+            name: "Momentum Firmware",
+            repo: "Next-Flip/Momentum-Firmware",
+            blurb: "Feature-rich custom firmware with extra apps and stability improvements. Check app compatibility before flashing.",
+            tag: "Custom firmware",
+            icon: "bolt.fill",
+            urlString: "https://github.com/Next-Flip/Momentum-Firmware"
+        ),
+        GuideResource(
+            name: "Unleashed Firmware",
+            repo: "DarkFlippers/unleashed-firmware",
+            blurb: "Popular custom firmware focused on unlocked features and broader app support. Read its warnings first.",
+            tag: "Custom firmware",
+            icon: "hare.fill",
+            urlString: "https://github.com/DarkFlippers/unleashed-firmware"
+        ),
+        GuideResource(
+            name: "RogueMaster Firmware",
+            repo: "RogueMaster/flipperzero-firmware-wPlugins",
+            blurb: "Community firmware fork bundling many plugins and apps. Review release notes before updating.",
+            tag: "Custom firmware",
+            icon: "wrench.and.screwdriver.fill",
+            urlString: "https://github.com/RogueMaster/flipperzero-firmware-wPlugins"
+        ),
+        GuideResource(
+            name: "all-the-plugins",
+            repo: "xMasterX/all-the-plugins",
+            blurb: "Large community pack of Flipper apps and plugins with builds for popular custom firmware.",
+            tag: "App pack",
+            icon: "puzzlepiece.extension.fill",
+            urlString: "https://github.com/xMasterX/all-the-plugins"
+        ),
+        GuideResource(
+            name: "Good FAPs (official apps)",
+            repo: "flipperdevices/flipperzero-good-faps",
+            blurb: "Official quality Flipper applications maintained by the Flipper team and contributors.",
+            tag: "Official apps",
+            icon: "checkmark.seal.fill",
+            urlString: "https://github.com/flipperdevices/flipperzero-good-faps"
+        ),
+        GuideResource(
+            name: "Flipper IRDB",
+            repo: "Lucaslhm/Flipper-IRDB",
+            blurb: "Community library of infrared remote files (.ir) for TVs, air conditioners, soundbars and more.",
+            tag: "IR library",
+            icon: "av.remote.fill",
+            urlString: "https://github.com/Lucaslhm/Flipper-IRDB"
+        ),
+        GuideResource(
+            name: "ufbt ? Micro Flipper Build Tool",
+            repo: "flipperdevices/flipperzero-ufbt",
+            blurb: "Command-line tool for building, linting and installing Flipper Zero applications from source.",
+            tag: "Developer tool",
+            icon: "hammer.fill",
+            urlString: "https://github.com/flipperdevices/flipperzero-ufbt"
+        ),
+        GuideResource(
+            name: "qFlipper",
+            repo: "flipperdevices/qFlipper",
+            blurb: "Official desktop application for Flipper firmware updates, file management and backups over USB.",
+            tag: "Desktop app",
+            icon: "desktopcomputer",
+            urlString: "https://github.com/flipperdevices/qFlipper"
+        ),
+        GuideResource(
+            name: "Flipper Zero Tutorials",
+            repo: "jamisonderek/flipper-zero-tutorials",
+            blurb: "Community tutorials, example apps and wiki pages for learning Flipper Zero development.",
+            tag: "Learn to build",
+            icon: "graduationcap.fill",
+            urlString: "https://github.com/jamisonderek/flipper-zero-tutorials"
+        ),
+        GuideResource(
+            name: "Flipper Plugin Tutorial",
+            repo: "DroomOne/Flipper-Plugin-Tutorial",
+            blurb: "Step-by-step starter project for writing and building your first Flipper Zero plugin.",
+            tag: "Developer starter",
+            icon: "chevron.left.forwardslash.chevron.right",
+            urlString: "https://github.com/DroomOne/Flipper-Plugin-Tutorial"
+        ),
+        GuideResource(
+            name: "Flipper iOS App (official)",
+            repo: "flipperdevices/Flipper-iOS-App",
+            blurb: "Official open-source iOS companion app ? a useful reference for BLE pairing and file transfer.",
+            tag: "Reference app",
+            icon: "apps.iphone",
+            urlString: "https://github.com/flipperdevices/Flipper-iOS-App"
+        ),
+        GuideResource(
+            name: "Flipper Android App (official)",
+            repo: "flipperdevices/Flipper-Android-App",
+            blurb: "Official Android companion app source; reference for BLE protocols and device flows.",
+            tag: "Reference app",
+            icon: "apps.iphone.landscape",
+            urlString: "https://github.com/flipperdevices/Flipper-Android-App"
+        ),
+        GuideResource(
+            name: "FlipperHero for iOS",
+            repo: "flipper-hero/ios-app",
+            blurb: "MIT-licensed iPhone agent with a hardware-tested BLE/RPC transport ? the Bluetooth layer Vesper uses.",
+            tag: "BLE transport",
+            icon: "shippingbox.fill",
+            urlString: "https://github.com/flipper-hero/ios-app"
         ),
     ]
 }

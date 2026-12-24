@@ -54,11 +54,15 @@ final class AppState: ObservableObject {
     init() {
         let storedKey = normalizeOpenRouterAPIKey(KeychainStore.load())
         let injectedKey = normalizeOpenRouterAPIKey(BuildConfig.openRouterAPIKey)
-        if storedKey.isEmpty && !injectedKey.isEmpty {
+        if !injectedKey.isEmpty {
+            // A TestFlight build with a baked-in key always uses it and replaces any stale
+            // or mistyped key left in the Keychain by an older build.
             apiKey = injectedKey
-            KeychainStore.save(injectedKey)
+            if storedKey != injectedKey {
+                KeychainStore.save(injectedKey)
+            }
         } else {
-            apiKey = storedKey.isEmpty ? injectedKey : storedKey
+            apiKey = storedKey
         }
         let storedModel = UserDefaults.standard.string(forKey: Self.modelKey) ?? ""
         model = storedModel.isEmpty ? Self.defaultModel : storedModel
