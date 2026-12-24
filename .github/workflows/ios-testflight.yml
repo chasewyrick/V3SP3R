@@ -115,10 +115,12 @@ jobs:
           EOF
           plutil -lint "$RUNNER_TEMP/ExportOptions.plist"
 
-      - name: Archive (automatic cloud signing)
+      - name: Archive (signed during export)
         working-directory: ios/Vesper
         run: |
           set -o pipefail
+          # Archive without code signing: the fresh CI runner has no local development key.
+          # The export step below cloud-signs with an Apple Distribution certificate.
           xcodebuild archive \
             -project Vesper.xcodeproj \
             -scheme Vesper \
@@ -126,16 +128,14 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Vesper.xcarchive" \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MARKETING_VERSION="1.0.0" \
             INFOPLIST_KEY_VesperOpenRouterAPIKey="$OPENROUTER_API_KEY" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
             2>&1 | tee "$RUNNER_TEMP/archive.log" | tail -n 80
 
       - name: Export, sign and upload to App Store Connect
