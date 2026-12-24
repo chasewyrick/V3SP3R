@@ -54,6 +54,47 @@ The workflow in `.github/workflows/ios.yml` runs on every push to the `ios` bran
 
 Download it from the workflow run summary page on GitHub.
 
+## TestFlight with your Apple Developer account
+
+The `.github/workflows/ios-testflight.yml` workflow builds a Release archive, signs it with **Xcode cloud signing** (no certificate files to export), and uploads it straight to App Store Connect → TestFlight. It runs on `macos-26-intel`, so no Mac is needed.
+
+### One-time setup (Apple side)
+
+1. **Active Apple Developer Program membership** for your team, with the latest agreements accepted in App Store Connect → Business.
+2. **App ID** `com.vesper.flipper` registered in the Apple Developer portal → Certificates, Identifiers & Profiles → Identifiers. Cloud signing can also register it on first run. To use a different bundle ID, set a repository variable `IOS_BUNDLE_ID` (Settings → Secrets and variables → Actions → Variables).
+3. **App record** in App Store Connect → Apps → **+ → New App**: iOS, a name that is unique on the App Store (e.g. *Vesper Flipper*), the bundle ID above, and any SKU. Uploads fail until this app record exists.
+4. **App Store Connect team API key**: App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**. Use **Admin** access (needed if Xcode must create the distribution certificate; App Manager may work if your team already has one). Download the `AuthKey_<KEY_ID>.p8` file — Apple only lets you download it once. Note the **Key ID** and the **Issuer ID** shown above the key list.
+5. **Team ID** (10 characters, e.g. `A1B2C3D4E5`): Apple Developer portal → Membership details.
+
+### GitHub secrets
+
+Add these under **Settings → Secrets and variables → Actions → Secrets** on your fork (never commit them):
+
+| Secret | Value |
+| --- | --- |
+| `APPLE_TEAM_ID` | Your 10-character Team ID |
+| `ASC_KEY_ID` | Key ID of the App Store Connect team key |
+| `ASC_ISSUER_ID` | Issuer ID of the team key |
+| `ASC_PRIVATE_KEY` | Full contents of `AuthKey_<KEY_ID>.p8`, including `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` |
+
+### Run the upload
+
+Push a tag that starts with `ios-tf-` on the commit containing the workflow (or use **Actions → iOS TestFlight → Run workflow** once the workflow is on the default branch):
+
+```bash
+git tag ios-tf-1
+git push origin ios-tf-1
+```
+
+The workflow uses the run number as `CFBundleVersion`; pass a `build_number` input manually if you need a specific one (it must be higher than any build already uploaded for version `1.0.0`).
+
+### After the upload
+
+1. App Store Connect → your app → **TestFlight** — the build shows **Processing**, then becomes available (usually 5–30 minutes).
+2. Add yourself under **Internal Testing** (internal testers must be users on your App Store Connect team). Internal testing does not need Beta App Review.
+3. Install **TestFlight** from the App Store on your iPhone, accept the invite, and install Vesper.
+4. The app already declares `ITSAppUsesNonExemptEncryption = NO`, so export compliance is answered automatically.
+
 ## Install on an iPhone without a Mac
 
 Windows + [Sideloadly](https://sideloadly.io/) works with a free Apple ID:

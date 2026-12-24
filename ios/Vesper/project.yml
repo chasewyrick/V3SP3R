@@ -21,6 +21,8 @@ targets:
     deploymentTarget: "17.0"
     sources:
       - path: Vesper
+      - path: Support/PrivacyInfo.xcprivacy
+        buildPhase: resources
     dependencies:
       - package: FlipperKit
         product: FlipperKit
