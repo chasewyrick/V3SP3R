@@ -9,6 +9,7 @@ struct GuideView: View {
     private let pages = WalkthroughPage.all
     private let videos = GuideVideo.all
     private let wifiResources = GuideResource.wifiRepos
+    private let linuxWifiTools = GuideResource.linuxWifiTools
     private let samplePrompts = [
         "What's my battery level and firmware version?",
         "List the files in /ext and tell me what's there.",
@@ -305,6 +306,25 @@ struct GuideView: View {
                     }
                 }
             }
+
+            Text("Desktop & Linux Wi-Fi testing tools")
+                .font(.subheadline.weight(.bold))
+                .padding(.top, 8)
+            Text("Wifite2 and the tools below do not run on Flipper Zero or iPhone — they need a computer (for example Kali Linux) and a Wi-Fi adapter that supports monitor mode and packet injection. They are reference links for authorized labs only.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 9) {
+                ForEach(linuxWifiTools) { resource in
+                    if let url = resource.url {
+                        Link(destination: url) {
+                            GuideResourceCard(resource: resource)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+
             Text("Only scan, test or transmit against networks and devices you own or have explicit written authorization to test. Interfering with public networks or safety systems is illegal.")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(VesperTheme.warning)
@@ -640,6 +660,73 @@ private struct GuideResource: Identifiable {
             tag: "Flipper firmware",
             icon: "hare.fill",
             urlString: "https://github.com/DarkFlippers/unleashed-firmware"
+        ),
+    ]
+
+    static let linuxWifiTools: [GuideResource] = [
+        GuideResource(
+            name: "Wifite2",
+            repo: "derv82/wifite2",
+            blurb: "Automated Wi-Fi auditing tool for Linux (WPA/WPS/WEP) used for authorized penetration tests. Requires a monitor-mode adapter; does not run on Flipper Zero or iOS.",
+            tag: "Linux · automated audits",
+            icon: "terminal.fill",
+            urlString: "https://github.com/derv82/wifite2"
+        ),
+        GuideResource(
+            name: "Aircrack-ng",
+            repo: "aircrack-ng/aircrack-ng",
+            blurb: "Suite for 802.11 capture, injection testing and audit workflows on desktop operating systems. Needs compatible monitor-mode Wi-Fi hardware.",
+            tag: "Linux/macOS/Windows",
+            icon: "antenna.radiowaves.left.and.right",
+            urlString: "https://github.com/aircrack-ng/aircrack-ng"
+        ),
+        GuideResource(
+            name: "hcxtools / hcxdumptool",
+            repo: "ZerBea/hcxtools",
+            blurb: "Utilities for converting and analyzing captured WPA/WPA2 material during authorized audits. Desktop only; pair with compatible capture hardware.",
+            tag: "Capture analysis",
+            icon: "doc.text.magnifyingglass",
+            urlString: "https://github.com/ZerBea/hcxtools"
+        ),
+        GuideResource(
+            name: "Kismet",
+            repo: "kismetwireless/kismet",
+            blurb: "Passive wireless network detector, sniffer and intrusion-detection system. Useful for authorized site surveys and passive monitoring.",
+            tag: "Passive survey",
+            icon: "map.fill",
+            urlString: "https://github.com/kismetwireless/kismet"
+        ),
+        GuideResource(
+            name: "Bettercap",
+            repo: "bettercap/bettercap",
+            blurb: "Swiss-army network reconnaissance and MITM testing toolkit for your own lab environments. Runs on desktop OSes, not on Flipper or iOS.",
+            tag: "Network testing",
+            icon: "shield.lefthalf.filled",
+            urlString: "https://github.com/bettercap/bettercap"
+        ),
+        GuideResource(
+            name: "wifipumpkin3",
+            repo: "P0cL4bs/wifipumpkin3",
+            blurb: "Framework for authorized rogue-AP and captive-portal lab simulations on Linux. Requires a monitor-mode adapter and explicit permission.",
+            tag: "Rogue AP lab",
+            icon: "wifi.router.fill",
+            urlString: "https://github.com/P0cL4bs/wifipumpkin3"
+        ),
+        GuideResource(
+            name: "Airgeddon",
+            repo: "v1s1t0r1sh3r3/airgeddon",
+            blurb: "Bash multi-use Wi-Fi auditing framework for Linux aimed at authorized tests and training labs. Bring your own compatible adapter.",
+            tag: "Linux · auditing framework",
+            icon: "terminal",
+            urlString: "https://github.com/v1s1t0r1sh3r3/airgeddon"
+        ),
+        GuideResource(
+            name: "Wireshark",
+            repo: "wireshark/wireshark",
+            blurb: "Network protocol analyzer for inspecting packet captures produced by any of the tools above.",
+            tag: "Packet analysis",
+            icon: "waveform",
+            urlString: "https://github.com/wireshark/wireshark"
         ),
     ]
 }

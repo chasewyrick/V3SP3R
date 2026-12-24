@@ -32,7 +32,7 @@ struct OpenRouterClient {
     }
 
     func chat(messages: [LLMMessage], tools: [[String: Any]]) async throws -> Completion {
-        let key = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        let key = normalizeOpenRouterAPIKey(apiKey)
         guard !key.isEmpty else { throw ClientError.missingAPIKey }
         guard let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") else {
             throw ClientError.badURL
@@ -61,6 +61,9 @@ struct OpenRouterClient {
         }
         guard (200..<300).contains(http.statusCode) else {
             let message = Self.errorMessage(from: data) ?? String(data: data.prefix(400), encoding: .utf8) ?? "HTTP \(http.statusCode)"
+            if http.statusCode == 401 {
+                throw ClientError.http(401, "Authentication failed — the Authorization header was missing or the key is invalid. Re-save your OpenRouter key in Settings. (\(message))")
+            }
             throw ClientError.http(http.statusCode, message)
         }
 

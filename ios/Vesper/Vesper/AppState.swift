@@ -52,8 +52,8 @@ final class AppState: ObservableObject {
     """
 
     init() {
-        let storedKey = KeychainStore.load()
-        let injectedKey = BuildConfig.openRouterAPIKey
+        let storedKey = normalizeOpenRouterAPIKey(KeychainStore.load())
+        let injectedKey = normalizeOpenRouterAPIKey(BuildConfig.openRouterAPIKey)
         if storedKey.isEmpty && !injectedKey.isEmpty {
             apiKey = injectedKey
             KeychainStore.save(injectedKey)
@@ -68,8 +68,17 @@ final class AppState: ObservableObject {
 
     // MARK: - Settings
 
+    /// Resolves the key from memory, then Keychain, then build-time injection.
+    private var effectiveAPIKey: String {
+        let current = normalizeOpenRouterAPIKey(apiKey)
+        if !current.isEmpty { return current }
+        let stored = normalizeOpenRouterAPIKey(KeychainStore.load())
+        if !stored.isEmpty { return stored }
+        return normalizeOpenRouterAPIKey(BuildConfig.openRouterAPIKey)
+    }
+
     func saveAPIKey(_ value: String) {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = normalizeOpenRouterAPIKey(value)
         apiKey = trimmed
         KeychainStore.save(trimmed)
     }
@@ -103,7 +112,7 @@ final class AppState: ObservableObject {
     func send() {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        guard !effectiveAPIKey.isEmpty else {
             needsAPIKeyAlert = true
             return
         }
@@ -151,7 +160,7 @@ final class AppState: ObservableObject {
                     self.input = text
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !trimmed.isEmpty else { return }
-                    if self.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    if self.effectiveAPIKey.isEmpty {
                         self.needsAPIKeyAlert = true
                     } else {
                         self.send()
@@ -221,7 +230,7 @@ final class AppState: ObservableObject {
                 runTask = nil
             }
         }
-        let client = OpenRouterClient(apiKey: apiKey, model: model)
+        let client = OpenRouterClient(apiKey: effectiveAPIKey, model: model)
         let toolSchemas = ToolCatalog.all.map { $0.openAIDefinition() }
 
         for _ in 0..<maxSteps {

@@ -111,6 +111,17 @@ enum ToolError: LocalizedError {
     }
 }
 
+func normalizeOpenRouterAPIKey(_ raw: String) -> String {
+    var key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    key = key.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+    key = key.replacingOccurrences(of: "\u{200B}", with: "")
+    key = key.replacingOccurrences(of: "\u{FEFF}", with: "")
+    if key.lowercased().hasPrefix("bearer ") {
+        key = String(key.dropFirst(7)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    return key.trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 func describeError(_ error: Error) -> String {
     if let localized = error as? LocalizedError, let text = localized.errorDescription, !text.isEmpty {
         return text
