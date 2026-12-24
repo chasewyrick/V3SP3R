@@ -12,12 +12,14 @@ struct DeviceView: View {
             }
             if flipper.isConnected {
                 deviceSection
+                remoteSection
             } else {
                 setupSection
             }
         }
         .navigationTitle("Device")
         .onAppear { flipper.prepare() }
+        .onDisappear { flipper.stopScreenStream() }
         .refreshable { await flipper.refreshIfConnected() }
     }
 
@@ -174,6 +176,63 @@ struct DeviceView: View {
                 Text("The AI can read and write files under /ext and run Flipper apps. Transmitting, emulating, deleting, renaming, overwriting files, BadUSB and rebooting all wait for your approval in Chat.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    // MARK: - Screen mirror + remote
+
+    private var remoteSection: some View {
+        Group {
+            Section {
+                FlipperScreenView(frame: flipper.screenFrame, isLive: flipper.isScreenLive)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(flipper.isScreenLive ? Color.green : Color.secondary.opacity(0.5))
+                        .frame(width: 8, height: 8)
+                    Text(flipper.isScreenLive ? (flipper.screenFrame == nil ? "Starting mirror…" : "Live screen mirror") : "Screen mirror off")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button(flipper.isScreenLive ? "Stop" : "Start mirror") {
+                        if flipper.isScreenLive {
+                            flipper.stopScreenStream()
+                        } else {
+                            flipper.startScreenStream()
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                if let error = flipper.screenError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(Color.red)
+                }
+            } header: {
+                Text("Flipper screen")
+            } footer: {
+                Text("Mirrors the Flipper's 128 × 64 display while connected. Mirroring stops when you leave this tab.")
+            }
+
+            Section {
+                HStack {
+                    Spacer()
+                    RemotePad { key, long in
+                        Task { await flipper.press(key, long: long) }
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+
+                Text("Tap for a short press, hold for a long press. Hold Back to leave an app.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } header: {
+                Text("Remote buttons")
             }
         }
     }

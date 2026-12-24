@@ -7,7 +7,10 @@ No Android phone, no root, no custom Flipper firmware. It uses the Flipper's sto
 ## What works
 
 - **Device tab** — scan for Flipper Zero over BLE, connect/disconnect, confirm the pairing PIN, see firmware, hardware, battery, and `/ext` free space.
-- **Chat tab** — OpenRouter tool-calling agent. The model chooses from 15 typed tools; every call appears as a card in the transcript.
+- **Live screen + remote** — Device tab → *Start mirror* streams the Flipper's 128×64 screen; the on-screen D-pad sends real short/long button presses.
+- **Chat tab** — OpenRouter tool-calling agent. The model chooses from 15 typed tools; every call appears as a card in the transcript. Suggestion chips appear on a new chat.
+- **AI voice commands** — tap the mic in Chat and speak; on-device Speech recognition fills the composer and sends when finished. Optional *Speak AI replies aloud* toggle (system text-to-speech) in Settings.
+- **Guide tab** — interactive 6-step walkthrough, setup checklist with live status, video tutorial links, sample prompts, SD-card folder map, FAQ, official links, and a curated list of verified GitHub repos for ESP32/Wi-Fi tooling (Marauder companion app, ESP32 Marauder, Bruce, Momentum, Unleashed, UberGuidoZ/Flipper and more).
 - **Approval gate** — low-risk reads run automatically, medium-risk changes need one approval, high-risk actions need a second confirmation.
 - **SD-card sandbox** — the AI can only touch `/ext/...`; `/int`, `/any` and path traversal (`..`) are refused in code.
 - **Audit** — the last 100 tool calls are shown in Settings.
@@ -26,7 +29,9 @@ No Android phone, no root, no custom Flipper firmware. It uses the Flipper's sto
 | `emulate` | High | emulate a saved `.nfc`, `.rfid` or `.ibtn` credential |
 | `load_badusb` | High | loads a `.txt` BadUSB script into Bad KB; it still needs a physical OK press on the Flipper to run |
 
-Not yet ported from Android: voice input, photo analysis, Alchemy Lab, Payload Lab, FapHub browser, resource browser, device tracker, spectral oracle, widgets, smart-glasses bridge. The iOS app is a focused core, not a 1:1 clone.
+Not yet ported from Android: photo analysis, Alchemy Lab, Payload Lab, FapHub browser, resource browser, device tracker, spectral oracle, widgets, smart-glasses bridge. The iOS app is a focused core, not a 1:1 clone.
+
+The Wi-Fi/ESP32 repos in the Guide are reference links only: Vesper's built-in tools do not flash a Wi-Fi Dev Board or control Marauder/Bruce/Ghost firmware. Wi-Fi boards need their own firmware and a compatible Flipper companion app. A feature that changes real traffic lights is intentionally not included — never interfere with traffic signals; use Vesper only on devices and networks you own or are authorized to test.
 
 ## Build
 

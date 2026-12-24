@@ -2,21 +2,32 @@ import Foundation
 import SwiftUI
 import FlipperKit
 
+enum AppTab: Hashable {
+    case chat, device, guide, settings
+}
+
 /// App-wide state: chat transcript, OpenRouter agent loop, approval gate, audit log and settings.
 @MainActor
 final class AppState: ObservableObject {
+    @Published var selectedTab: AppTab = .chat
     @Published var chat: [ChatEntry] = []
     @Published var input: String = ""
     @Published var isSending = false
+    @Published var isListening = false
     @Published var pendingApproval: PendingApproval?
     @Published var apiKey: String = ""
     @Published var model: String = AppState.defaultModel {
         didSet { UserDefaults.standard.set(model, forKey: Self.modelKey) }
     }
+    @Published var speakReplies: Bool = UserDefaults.standard.bool(forKey: "vesper.speakReplies") {
+        didSet { UserDefaults.standard.set(speakReplies, forKey: "vesper.speakReplies") }
+    }
     @Published var audit: [AuditEntry] = []
     @Published var needsAPIKeyAlert = false
 
     let flipper = FlipperService()
+    private let speech = SpeechRecognizer()
+    private let announcer = SpeechAnnouncer()
 
     private var history: [LLMMessage] = []
     private var approvalContinuations: [UUID: CheckedContinuation<Bool, Never>] = [:]
@@ -74,6 +85,8 @@ final class AppState: ObservableObject {
             pendingApproval = nil
             approvalContinuations.removeValue(forKey: pending.id)?.resume(returning: false)
         }
+        stopVoiceIfNeeded()
+        announcer.stop()
         currentRunID = UUID()
         runTask?.cancel()
         runTask = nil
@@ -87,6 +100,8 @@ final class AppState: ObservableObject {
             needsAPIKeyAlert = true
             return
         }
+        stopVoiceIfNeeded()
+        announcer.stop()
         input = ""
         chat.append(ChatEntry(.user(text)))
         history.append(LLMMessage(role: "user", content: text))
@@ -96,6 +111,59 @@ final class AppState: ObservableObject {
         runTask?.cancel()
         runTask = Task { @MainActor [weak self] in
             await self?.runAgentLoop(runID: runID)
+        }
+    }
+
+    // MARK: - Voice commands
+
+    /// Fills the composer with a suggested prompt and sends it.
+    func ask(_ prompt: String) {
+        guard !isSending else { return }
+        input = prompt
+        send()
+    }
+
+    /// Starts listening for an AI voice command, or stops and sends the transcript.
+    func toggleVoiceInput() {
+        if isListening {
+            speech.stop()
+            isListening = false
+            return
+        }
+        guard !isSending else { return }
+        announcer.stop()
+        input = ""
+        isListening = true
+        speech.start(
+            onUpdate: { [weak self] text, isFinal in
+                guard let self else { return }
+                if isFinal {
+                    self.isListening = false
+                    guard !self.isSending else { return }
+                    self.input = text
+                    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !trimmed.isEmpty else { return }
+                    if self.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        self.needsAPIKeyAlert = true
+                    } else {
+                        self.send()
+                    }
+                } else if !self.isSending {
+                    self.input = text
+                }
+            },
+            onError: { [weak self] message in
+                guard let self else { return }
+                self.isListening = false
+                self.chat.append(ChatEntry(.error("Voice input: \(message)")))
+            }
+        )
+    }
+
+    private func stopVoiceIfNeeded() {
+        if isListening {
+            speech.stop()
+            isListening = false
         }
     }
 
@@ -152,6 +220,9 @@ final class AppState: ObservableObject {
 
             if let text = completion.content, !text.isEmpty {
                 chat.append(ChatEntry(.assistant(text)))
+                if completion.toolCalls.isEmpty && speakReplies {
+                    announcer.speak(text)
+                }
             }
             if completion.toolCalls.isEmpty { return }
 

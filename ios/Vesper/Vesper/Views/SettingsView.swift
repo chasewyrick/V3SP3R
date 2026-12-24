@@ -18,6 +18,7 @@ struct SettingsView: View {
         Form {
             apiKeySection
             modelSection
+            voiceSection
             safetySection
             activitySection
             aboutSection
@@ -99,6 +100,21 @@ struct SettingsView: View {
             Text("Model")
         } footer: {
             Text("Any tool-calling model on OpenRouter works. Sonnet 4 is a good default; Hermes 4 is popular for agentic tool use. Type any model ID to override.")
+        }
+    }
+
+    // MARK: - Voice
+
+    private var voiceSection: some View {
+        Section {
+            Toggle("Speak AI replies aloud", isOn: $app.speakReplies)
+            Label("Tap the mic in Chat, speak your command, then tap the mic again to send.", systemImage: "mic.fill")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("Voice")
+        } footer: {
+            Text("Voice commands use Apple's Speech framework (on-device when available). Spoken replies use the system voice. Audio never goes to Vesper or OpenRouter for recognition.")
         }
     }
 

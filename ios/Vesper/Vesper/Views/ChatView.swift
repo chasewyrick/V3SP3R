@@ -20,6 +20,14 @@ struct ChatView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
+            if app.chat.count <= 1 && !app.isSending && !app.isListening {
+                suggestionBar
+            }
+
+            if app.isListening {
+                listeningBar
+            }
+
             composer
         }
         .navigationTitle("Vesper")
@@ -83,11 +91,73 @@ struct ChatView: View {
         }
     }
 
+    // MARK: - Suggestions / voice status
+
+    private let suggestions = [
+        "What's my battery level?",
+        "List my Sub-GHz captures",
+        "What firmware is running?",
+        "List files in /ext",
+        "Show my NFC files",
+    ]
+
+    private var suggestionBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(suggestions, id: \.self) { prompt in
+                    Button {
+                        inputFocused = false
+                        app.ask(prompt)
+                    } label: {
+                        Text(prompt)
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 7)
+                            .background(Color(.secondarySystemBackground))
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var listeningBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "waveform")
+                .foregroundStyle(Color.red)
+            Text("Listening… speak your command, then tap the mic to finish")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(Color.red.opacity(0.08))
+    }
+
     // MARK: - Composer
 
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            TextField("Ask Vesper…", text: $app.input, axis: .vertical)
+            Button {
+                inputFocused = false
+                app.toggleVoiceInput()
+            } label: {
+                Image(systemName: app.isListening ? "mic.fill" : "mic")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(app.isListening ? Color.white : Color.accentColor)
+                    .frame(width: 38, height: 38)
+                    .background(app.isListening ? Color.red : Color(.secondarySystemBackground))
+                    .clipShape(Circle())
+            }
+            .disabled(app.isSending)
+            .accessibilityLabel(app.isListening ? "Stop listening" : "Voice command")
+
+            TextField("Ask Vesper… or tap the mic", text: $app.input, axis: .vertical)
                 .lineLimit(1...5)
                 .textFieldStyle(.roundedBorder)
                 .focused($inputFocused)

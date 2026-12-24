@@ -15,6 +15,9 @@ final class FlipperService: ObservableObject {
     @Published var deviceInfo: [String: String] = [:]
     @Published var powerInfo: [String: String] = [:]
     @Published var storageSummary: String?
+    @Published var screenFrame: FlipperScreenFrame?
+    @Published var isScreenLive = false
+    @Published var screenError: String?
 
     private var ble: FlipperBLE?
     private var rpc: FlipperRPCClient?
@@ -22,6 +25,7 @@ final class FlipperService: ObservableObject {
     private var statusTask: Task<Void, Never>?
     private var closedTask: Task<Void, Never>?
     private var scanTimeoutTask: Task<Void, Never>?
+    private var screenTask: Task<Void, Never>?
 
     /// The active RPC client, used by the tool executor in `AppState`.
     var activeClient: FlipperRPCClient? { rpc }
@@ -124,6 +128,7 @@ final class FlipperService: ObservableObject {
         scanTimeoutTask = nil
         closedTask?.cancel()
         closedTask = nil
+        stopScreenStream()
         let client = rpc
         rpc = nil
         if let client { await client.stop() }
@@ -141,6 +146,7 @@ final class FlipperService: ObservableObject {
 
     private func connectionLost() {
         closedTask = nil
+        stopScreenStream()
         rpc = nil
         isConnected = false
         isConnecting = false
@@ -155,6 +161,52 @@ final class FlipperService: ObservableObject {
     /// Async-safe wrapper for SwiftUI's `.refreshable` action.
     func refreshIfConnected() async {
         if isConnected { await refreshInfo() }
+    }
+
+    // MARK: - Screen mirror and remote buttons
+
+    /// Starts streaming the Flipper's display frames until stopped or disconnected.
+    func startScreenStream() {
+        guard isConnected, let rpc, screenTask == nil else { return }
+        screenFrame = nil
+        screenError = nil
+        screenTask = Task { @MainActor [weak self] in
+            let frames = await rpc.screenFrames()
+            do {
+                try await rpc.acquireScreenStream()
+            } catch {
+                self?.screenError = "Screen mirror failed: \(describeError(error))"
+                self?.isScreenLive = false
+                self?.screenTask = nil
+                return
+            }
+            self?.isScreenLive = true
+            for await frame in frames {
+                if Task.isCancelled { break }
+                self?.screenFrame = frame
+            }
+            await rpc.releaseScreenStream()
+            self?.isScreenLive = false
+            self?.screenTask = nil
+        }
+    }
+
+    func stopScreenStream() {
+        screenTask?.cancel()
+        screenTask = nil
+        isScreenLive = false
+        screenFrame = nil
+        screenError = nil
+    }
+
+    func press(_ key: FlipperKey, long: Bool = false) async {
+        guard isConnected, let rpc else { return }
+        do {
+            try await rpc.press(key, long: long)
+            screenError = nil
+        } catch {
+            screenError = describeError(error)
+        }
     }
 
     // MARK: - Device info
