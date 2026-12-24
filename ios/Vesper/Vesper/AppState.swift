@@ -35,7 +35,7 @@ final class AppState: ObservableObject {
     private var currentRunID = UUID()
 
     private static let modelKey = "vesper.model"
-    private static let defaultModel = "anthropic/claude-sonnet-4"
+    private static let defaultModel = "nvidia/nemotron-3.5-super-vl:free"
     private let maxSteps = 8
 
     private static let systemPrompt = """

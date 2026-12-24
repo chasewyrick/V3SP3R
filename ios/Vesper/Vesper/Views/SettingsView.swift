@@ -7,6 +7,8 @@ struct SettingsView: View {
     @FocusState private var keyFocused: Bool
 
     private let suggestedModels = [
+        "nvidia/nemotron-3.5-super-vl:free",
+        "scaledown/toolcall:free",
         "anthropic/claude-sonnet-4",
         "anthropic/claude-opus-4.6",
         "anthropic/claude-haiku-4",
@@ -143,7 +145,7 @@ struct SettingsView: View {
                 }
             }
 
-            Text("Good defaults: Claude Sonnet 4, Claude Opus 4.6, Hermes 4, GPT-4o. Type any OpenRouter model ID to override.")
+            Text("Free default: Nemotron 3.5 Super VL (tools). Paid options like Claude Sonnet 4 / Opus 4.6 unlock with OpenRouter credits.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
