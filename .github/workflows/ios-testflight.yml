@@ -54,7 +54,8 @@ jobs:
           if [ -n "$OPENROUTER_API_KEY" ]; then
             echo "OpenRouter key: configured — will be preloaded into the Keychain on first launch"
           else
-            echo "OpenRouter key: not configured — add repository secret OPENROUTER_API_KEY to preload it automatically"
+            echo "OpenRouter key: not configured - add repository secret OPENROUTER_API_KEY to preload it automatically"
+          fi
 
       - name: Install XcodeGen
         run: |
