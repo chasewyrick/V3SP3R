@@ -28,7 +28,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
       BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.wyrick.vesper' }}
-      BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      IOS_BUILD_NUMBER_BASE: ${{ vars.IOS_BUILD_NUMBER_BASE }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -58,6 +59,10 @@ jobs:
           if [ "$missing" -ne 0 ]; then
             echo "Add the secrets under Settings -> Secrets and variables -> Actions -> Secrets, then re-run this workflow."
             exit 1
+          fi
+          if [ -z "$BUILD_NUMBER" ]; then
+            BUILD_NUMBER=$(( ${IOS_BUILD_NUMBER_BASE:-0} + ${GITHUB_RUN_NUMBER:-0} ))
+            echo "BUILD_NUMBER=$BUILD_NUMBER" >> "$GITHUB_ENV"
           fi
           if ! [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
             echo "::error::Build number must be numeric: $BUILD_NUMBER"
