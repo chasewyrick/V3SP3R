@@ -8,7 +8,7 @@ No Android phone, no root, no custom Flipper firmware. It uses the Flipper's sto
 
 - **Device tab** — scan for Flipper Zero over BLE, connect/disconnect, confirm the pairing PIN, see firmware, hardware, battery, and `/ext` free space.
 - **Live screen + remote** — Device tab → *Start mirror* streams the Flipper's 128×64 screen; the on-screen D-pad sends real short/long button presses.
-- **Chat tab** — OpenRouter tool-calling agent. The model chooses from 15 typed tools; every call appears as a card in the transcript. Suggestion chips appear on a new chat.
+- **Chat tab** — OpenRouter tool-calling agent. The model chooses from 16 typed tools; every call appears as a card in the transcript. Suggestion chips appear on a new chat.
 - **AI voice commands** — tap the mic in Chat and speak; on-device Speech recognition fills the composer and sends when finished. Optional *Speak AI replies aloud* toggle (system text-to-speech) in Settings.
 - **Guide tab** — interactive 6-step walkthrough, setup checklist with live status, video tutorial links, sample prompts, SD-card folder map, FAQ, official links, and a curated list of verified GitHub repos for ESP32/Wi-Fi tooling (Marauder companion app, ESP32 Marauder, Bruce, Momentum, Unleashed, UberGuidoZ/Flipper and more).
 - **Approval gate** — low-risk reads run automatically, medium-risk changes need one approval, high-risk actions need a second confirmation.

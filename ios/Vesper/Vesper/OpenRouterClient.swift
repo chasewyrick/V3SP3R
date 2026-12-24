@@ -40,7 +40,7 @@ struct OpenRouterClient {
 
         let modelName = model.trimmingCharacters(in: .whitespacesAndNewlines)
         var body: [String: Any] = [
-            "model": modelName.isEmpty ? "anthropic/claude-sonnet-4" : modelName,
+            "model": modelName.isEmpty ? "nvidia/nemotron-3.5-super-vl:free" : modelName,
             "messages": messages.map { Self.wireMessage($0) },
             "tool_choice": "auto",
         ]

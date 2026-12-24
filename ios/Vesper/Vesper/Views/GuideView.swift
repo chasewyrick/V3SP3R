@@ -260,7 +260,7 @@ struct GuideView: View {
                 }
                 .padding(.top, 6)
             } label: {
-                Text("All 15 AI tools")
+                Text("All 16 AI tools")
                     .font(.subheadline.weight(.medium))
             }
             .padding(12)

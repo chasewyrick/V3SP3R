@@ -234,14 +234,13 @@ final class AppState: ObservableObject {
                 runTask = nil
             }
         }
-        let client = OpenRouterClient(apiKey: effectiveAPIKey, model: model)
         let toolSchemas = ToolCatalog.all.map { $0.openAIDefinition() }
 
         for _ in 0..<maxSteps {
             if Task.isCancelled { return }
             let completion: OpenRouterClient.Completion
             do {
-                completion = try await client.chat(messages: history, tools: toolSchemas)
+                completion = try await chatCompletion(messages: history, tools: toolSchemas)
             } catch {
                 if Task.isCancelled || isCancellation(error) { return }
                 chat.append(ChatEntry(.error(describeError(error))))
@@ -272,6 +271,53 @@ final class AppState: ObservableObject {
             }
         }
         chat.append(ChatEntry(.notice("Stopped after \(maxSteps) steps. Tell Vesper to continue if needed.")))
+    }
+
+    /// Sends one chat completion, automatically recovering from auth, credit, rate-limit
+    /// and provider errors by retrying with the injected key and the tested free models.
+    private func chatCompletion(messages: [LLMMessage], tools: [[String: Any]]) async throws -> OpenRouterClient.Completion {
+        var candidates: [String] = []
+        let current = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !current.isEmpty { candidates.append(current) }
+        for fallback in ["nvidia/nemotron-3.5-super-vl:free", "scaledown/toolcall:free"] where !candidates.contains(fallback) {
+            candidates.append(fallback)
+        }
+
+        var lastError: Error?
+        for candidate in candidates {
+            if Task.isCancelled { throw CancellationError() }
+            var key = effectiveAPIKey
+            var triedInjectedKey = false
+
+            while true {
+                if Task.isCancelled { throw CancellationError() }
+                let client = OpenRouterClient(apiKey: key, model: candidate)
+                do {
+                    let completion = try await client.chat(messages: messages, tools: tools)
+                    if candidate != model {
+                        model = candidate
+                        chat.append(ChatEntry(.notice("Switched to \(candidate) so chat keeps working.")))
+                    }
+                    return completion
+                } catch {
+                    lastError = error
+                    if !triedInjectedKey,
+                       case OpenRouterClient.ClientError.http(let code, _) = error,
+                       code == 401 {
+                        let injected = normalizeOpenRouterAPIKey(BuildConfig.openRouterAPIKey)
+                        if !injected.isEmpty && injected != key {
+                            triedInjectedKey = true
+                            apiKey = injected
+                            KeychainStore.save(injected)
+                            key = injected
+                            continue
+                        }
+                    }
+                    break
+                }
+            }
+        }
+        throw lastError ?? OpenRouterClient.ClientError.malformed("No model available")
     }
 
     private func handleToolCall(_ call: LLMToolCall) async -> ToolOutcome {
