@@ -27,7 +27,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.vesper.flipper' }}
+      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.wyrick.vesper' }}
       BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
     steps:
       - uses: actions/checkout@v4

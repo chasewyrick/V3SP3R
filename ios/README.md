@@ -61,7 +61,7 @@ The `.github/workflows/ios-testflight.yml` workflow builds a Release archive, si
 ### One-time setup (Apple side)
 
 1. **Active Apple Developer Program membership** for your team, with the latest agreements accepted in App Store Connect → Business.
-2. **App ID** `com.vesper.flipper` registered in the Apple Developer portal → Certificates, Identifiers & Profiles → Identifiers. Cloud signing can also register it on first run. To use a different bundle ID, set a repository variable `IOS_BUNDLE_ID` (Settings → Secrets and variables → Actions → Variables).
+2. **App ID** `com.wyrick.vesper` registered in the Apple Developer portal → Certificates, Identifiers & Profiles → Identifiers (already registered for this repo). Cloud signing can also register it on first run. To use a different bundle ID, set a repository variable `IOS_BUNDLE_ID` (Settings → Secrets and variables → Actions → Variables).
 3. **App record** in App Store Connect → Apps → **+ → New App**: iOS, a name that is unique on the App Store (e.g. *Vesper Flipper*), the bundle ID above, and any SKU. Uploads fail until this app record exists.
 4. **App Store Connect team API key**: App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → **+**. Use **Admin** access (needed if Xcode must create the distribution certificate; App Manager may work if your team already has one). Download the `AuthKey_<KEY_ID>.p8` file — Apple only lets you download it once. Note the **Key ID** and the **Issuer ID** shown above the key list.
 5. **Team ID** (10 characters, e.g. `A1B2C3D4E5`): Apple Developer portal → Membership details.

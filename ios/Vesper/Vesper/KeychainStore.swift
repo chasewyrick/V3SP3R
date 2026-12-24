@@ -3,7 +3,7 @@ import Security
 
 /// Minimal Keychain wrapper for the OpenRouter API key.
 enum KeychainStore {
-    private static let service = "com.vesper.flipper.ios"
+    private static let service = "com.wyrick.vesper.ios"
     private static let account = "openrouter_api_key"
 
     private static var baseQuery: [String: Any] {

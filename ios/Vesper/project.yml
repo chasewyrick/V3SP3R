@@ -29,7 +29,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Vesper
-        PRODUCT_BUNDLE_IDENTIFIER: com.vesper.flipper
+        PRODUCT_BUNDLE_IDENTIFIER: com.wyrick.vesper
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
