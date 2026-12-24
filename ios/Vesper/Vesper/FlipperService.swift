@@ -52,12 +52,38 @@ final class FlipperService: ObservableObject {
             for await status in manager.status {
                 guard let self else { break }
                 self.bluetoothState = status
+                if status == .ready {
+                    self.lastError = nil
+                } else {
+                    if self.isScanning {
+                        self.scanTimeoutTask?.cancel()
+                        self.scanTimeoutTask = nil
+                        manager.stopScan()
+                        self.isScanning = false
+                    }
+                    if self.statusMessage?.hasPrefix("Scanning") == true {
+                        self.statusMessage = nil
+                    }
+                }
             }
         }
         return manager
     }
 
     func startScan() {
+        switch bluetoothState {
+        case .poweredOff:
+            lastError = "Bluetooth is off. Turn it on in iPhone Settings."
+            return
+        case .unauthorized:
+            lastError = "Bluetooth permission is denied. Allow Vesper in Settings → Privacy & Security → Bluetooth."
+            return
+        case .unsupported:
+            lastError = "Bluetooth LE is not available on this device."
+            return
+        default:
+            break
+        }
         let manager = ensureBLE()
         guard !isConnecting, !isConnected else { return }
         lastError = nil
@@ -92,6 +118,9 @@ final class FlipperService: ObservableObject {
         isScanning = false
         isConnecting = true
         lastError = nil
+        screenFrame = nil
+        screenError = nil
+        isScreenLive = false
         statusMessage = "Connecting to \(device.name)…"
         do {
             let transport = try await manager.connect(to: device.id)

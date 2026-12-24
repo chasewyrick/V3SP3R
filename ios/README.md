@@ -14,7 +14,8 @@ No Android phone, no root, no custom Flipper firmware. It uses the Flipper's sto
 - **Approval gate** — low-risk reads run automatically, medium-risk changes need one approval, high-risk actions need a second confirmation.
 - **SD-card sandbox** — the AI can only touch `/ext/...`; `/int`, `/any` and path traversal (`..`) are refused in code.
 - **Audit** — the last 100 tool calls are shown in Settings.
-- **Key storage** — the OpenRouter API key lives in the iOS Keychain, not UserDefaults.
+- **Key storage** — the OpenRouter API key lives in the iOS Keychain, not UserDefaults. Optional build-time injection via repository secret `OPENROUTER_API_KEY` preloads it on first launch (TestFlight workflow only; never in unsigned public artifacts).
+- **Orange design system** — warm orange navigation bars, cards, buttons and focus states adapt to light and dark mode.
 
 ### Tools the AI can call
 
@@ -81,6 +82,7 @@ Add these under **Settings → Secrets and variables → Actions → Secrets** o
 | `ASC_KEY_ID` | Key ID of the App Store Connect team key |
 | `ASC_ISSUER_ID` | Issuer ID of the team key |
 | `ASC_PRIVATE_KEY` | Full contents of `AuthKey_<KEY_ID>.p8`, including `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----` |
+| `OPENROUTER_API_KEY` | Optional. Your `sk-or-v1-…` key. When set, the TestFlight build preloads it into the app's Keychain on first launch — no manual paste needed. Never commit this key to the repo. |
 
 ### Run the upload
 

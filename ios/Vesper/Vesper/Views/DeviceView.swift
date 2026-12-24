@@ -5,19 +5,28 @@ struct DeviceView: View {
     @EnvironmentObject private var flipper: FlipperService
 
     var body: some View {
-        List {
-            connectionSection
-            if !flipper.isConnected && !flipper.devices.isEmpty {
-                nearbySection
+        ScrollView {
+            VStack(spacing: 16) {
+                connectionCard
+                if !flipper.isConnected && !flipper.devices.isEmpty {
+                    nearbyCard
+                }
+                if flipper.isConnected {
+                    deviceInfoCard
+                    remoteCard
+                } else {
+                    setupCard
+                }
+                Color.clear.frame(height: 4)
             }
-            if flipper.isConnected {
-                deviceSection
-                remoteSection
-            } else {
-                setupSection
-            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 20)
         }
+        .background(VesperTheme.background.ignoresSafeArea())
         .navigationTitle("Device")
+        .navigationBarTitleDisplayMode(.large)
+        .vesperOrangeNavigation()
         .onAppear { flipper.prepare() }
         .onDisappear { flipper.stopScreenStream() }
         .refreshable { await flipper.refreshIfConnected() }
@@ -25,66 +34,95 @@ struct DeviceView: View {
 
     // MARK: - Connection
 
-    private var connectionSection: some View {
-        Section {
+    private var connectionCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: statusIcon)
-                    .font(.title2)
-                    .foregroundStyle(statusColor)
+                ZStack {
+                    Circle()
+                        .fill(statusColor.opacity(0.14))
+                        .frame(width: 46, height: 46)
+                    Image(systemName: statusIcon)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(statusColor)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(statusTitle)
                         .font(.headline)
                     Text(statusDetail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
-                connectionButton
+                Spacer(minLength: 0)
             }
 
             if let error = flipper.lastError {
-                Text(error)
+                Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(VesperTheme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            bluetoothHint
-        } header: {
-            Text("Connection")
+            if let hint = bluetoothHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            connectionButton
         }
+        .vesperCard(padding: 16)
     }
 
     @ViewBuilder
     private var connectionButton: some View {
         if flipper.isConnected {
-            Button("Disconnect", role: .destructive) {
+            Button(role: .destructive) {
                 Task { await flipper.disconnect() }
+            } label: {
+                Label("Disconnect", systemImage: "xmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .tint(VesperTheme.danger)
+            .controlSize(.large)
         } else if flipper.isScanning {
-            Button("Stop") { flipper.stopScan() }
-                .buttonStyle(.bordered)
+            Button {
+                flipper.stopScan()
+            } label: {
+                Label("Stop scanning", systemImage: "stop.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .tint(VesperTheme.accentDeep)
+            .controlSize(.large)
         } else {
-            Button("Scan") { flipper.startScan() }
-                .buttonStyle(.borderedProminent)
-                .disabled(flipper.isConnecting)
+            Button {
+                flipper.startScan()
+            } label: {
+                Label(flipper.isConnecting ? "Connecting…" : "Scan for Flipper", systemImage: "dot.radiowaves.left.and.right")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(VesperTheme.accent)
+            .controlSize(.large)
+            .disabled(flipper.isConnecting)
         }
     }
 
-    @ViewBuilder
-    private var bluetoothHint: some View {
-        if flipper.bluetoothState == .poweredOff {
-            Text("Turn Bluetooth on in iPhone Settings, then come back here.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if flipper.bluetoothState == .unauthorized {
-            Text("Allow Bluetooth for Vesper in iPhone Settings → Privacy & Security → Bluetooth.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if flipper.bluetoothState == .unsupported {
-            Text("This device has no Bluetooth LE. The iOS Simulator cannot connect to a Flipper — use a real iPhone.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private var bluetoothHint: String? {
+        switch flipper.bluetoothState {
+        case .poweredOff:
+            return "Turn Bluetooth on in iPhone Settings, then come back here."
+        case .unauthorized:
+            return "Allow Bluetooth for Vesper in Settings → Privacy & Security → Bluetooth."
+        case .unsupported:
+            return "Bluetooth LE isn't available on this device. The Simulator can't connect to a Flipper."
+        default:
+            return nil
         }
     }
 
@@ -96,9 +134,9 @@ struct DeviceView: View {
     }
 
     private var statusColor: Color {
-        if flipper.isConnected { return .green }
-        if flipper.isConnecting || flipper.isScanning { return .orange }
-        return .secondary
+        if flipper.isConnected { return VesperTheme.success }
+        if flipper.isConnecting || flipper.isScanning { return VesperTheme.accent }
+        return Color.secondary
     }
 
     private var statusTitle: String {
@@ -124,129 +162,211 @@ struct DeviceView: View {
 
     // MARK: - Nearby devices
 
-    private var nearbySection: some View {
-        Section {
-            ForEach(flipper.devices) { device in
-                Button {
-                    Task { await flipper.connect(to: device) }
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(device.name)
-                                .font(.body.weight(.medium))
-                                .foregroundStyle(Color.primary)
-                            Text("Signal \(device.rssi) dBm")
-                                .font(.caption)
+    private var nearbyCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VesperCardHeader(
+                icon: "antenna.radiowaves.left.and.right",
+                title: "Nearby Flippers",
+                subtitle: "Tap your Flipper to connect"
+            )
+            .padding(.bottom, 6)
+
+            if flipper.devices.isEmpty {
+                Text("Looking for nearby devices…")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 8)
+            } else {
+                ForEach(flipper.devices) { device in
+                    Button {
+                        Task { await flipper.connect(to: device) }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .foregroundStyle(VesperTheme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(device.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+                                Text("Signal \(device.rssi) dBm")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(Color.secondary.opacity(0.6))
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .disabled(flipper.isConnecting)
+
+                    if device.id != flipper.devices.last?.id {
+                        Divider().overlay(VesperTheme.stroke)
+                    }
                 }
-                .buttonStyle(.plain)
-                .disabled(flipper.isConnecting)
             }
-        } header: {
-            Text("Nearby Flippers")
-        } footer: {
-            Text("Tap your Flipper to connect. The first pairing may show a PIN on the Flipper; enter it on the iPhone when prompted.")
         }
+        .vesperCard(padding: 16)
     }
 
-    // MARK: - Connected device
+    // MARK: - Connected device info
 
-    private var deviceSection: some View {
-        Group {
-            Section("Flipper") {
-                LabeledContent("Firmware") { Text(flipper.firmwareText ?? "—") }
-                LabeledContent("Hardware") { Text(flipper.hardwareText ?? "—") }
-                LabeledContent("Battery") { Text(flipper.batteryText ?? "—") }
-                LabeledContent("SD card (/ext)") { Text(flipper.storageSummary ?? "—") }
+    private var deviceInfoCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VesperCardHeader(
+                    icon: "info.circle.fill",
+                    title: "Flipper status",
+                    subtitle: flipper.connectedName ?? "Connected"
+                )
                 Button {
                     Task { await flipper.refreshInfo() }
                 } label: {
-                    Label("Refresh info", systemImage: "arrow.clockwise")
+                    Image(systemName: "arrow.clockwise")
                 }
+                .buttonStyle(.bordered)
+                .tint(VesperTheme.accent)
+                .controlSize(.small)
+                .accessibilityLabel("Refresh Flipper info")
             }
 
-            Section {
-                Text("The AI can read and write files under /ext and run Flipper apps. Transmitting, emulating, deleting, renaming, overwriting files, BadUSB and rebooting all wait for your approval in Chat.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                DeviceStatTile(icon: "cpu", label: "Firmware", value: flipper.firmwareText ?? "—")
+                DeviceStatTile(icon: "battery.75percent", label: "Battery", value: flipper.batteryText ?? "—")
+                DeviceStatTile(icon: "externaldrive.fill", label: "SD card", value: flipper.storageSummary ?? "—")
+                DeviceStatTile(icon: "square.stack.3d.up.fill", label: "Hardware", value: flipper.hardwareText ?? "—")
             }
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Screen mirror + remote
 
-    private var remoteSection: some View {
-        Group {
-            Section {
-                FlipperScreenView(frame: flipper.screenFrame, isLive: flipper.isScreenLive)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+    private var remoteCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VesperCardHeader(
+                icon: "av.remote.fill",
+                title: "Live screen & remote",
+                subtitle: "Mirror the display and press the real buttons"
+            )
 
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(flipper.isScreenLive ? Color.green : Color.secondary.opacity(0.5))
-                        .frame(width: 8, height: 8)
-                    Text(flipper.isScreenLive ? (flipper.screenFrame == nil ? "Starting mirror…" : "Live screen mirror") : "Screen mirror off")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button(flipper.isScreenLive ? "Stop" : "Start mirror") {
-                        if flipper.isScreenLive {
-                            flipper.stopScreenStream()
-                        } else {
-                            flipper.startScreenStream()
-                        }
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-                }
+            FlipperScreenView(frame: flipper.screenFrame, isLive: flipper.isScreenLive)
 
-                if let error = flipper.screenError {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(Color.red)
-                }
-            } header: {
-                Text("Flipper screen")
-            } footer: {
-                Text("Mirrors the Flipper's 128 × 64 display while connected. Mirroring stops when you leave this tab.")
-            }
-
-            Section {
-                HStack {
-                    Spacer()
-                    RemotePad { key, long in
-                        Task { await flipper.press(key, long: long) }
-                    }
-                    Spacer()
-                }
-                .padding(.vertical, 8)
-
-                Text("Tap for a short press, hold for a long press. Hold Back to leave an app.")
-                    .font(.caption)
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(flipper.isScreenLive ? VesperTheme.success : Color.secondary.opacity(0.5))
+                    .frame(width: 8, height: 8)
+                Text(flipper.isScreenLive ? (flipper.screenFrame == nil ? "Starting mirror…" : "Live") : "Mirror off")
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
-            } header: {
-                Text("Remote buttons")
+                Spacer()
+                Button(flipper.isScreenLive ? "Stop mirror" : "Start mirror") {
+                    if flipper.isScreenLive {
+                        flipper.stopScreenStream()
+                    } else {
+                        flipper.startScreenStream()
+                    }
+                }
+                .buttonStyle(.bordered)
+                .tint(VesperTheme.accent)
+                .controlSize(.small)
             }
+
+            if let error = flipper.screenError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(VesperTheme.danger)
+            }
+
+            Divider().overlay(VesperTheme.stroke)
+
+            HStack {
+                Spacer()
+                RemotePad { key, long in
+                    Task { await flipper.press(key: key, long: long) }
+                }
+                Spacer()
+            }
+
+            Text("Tap for a short press, hold for a long press. Hold Back to leave an app.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .center)
+                .multilineTextAlignment(.center)
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Setup help
 
-    private var setupSection: some View {
-        Section("Setup") {
-            Label("On the Flipper: Settings → Bluetooth → ON.", systemImage: "1.circle")
-            Label("Keep the Flipper within about a meter of your iPhone.", systemImage: "2.circle")
-            Label("Tap Scan above, pick your Flipper and confirm the pairing PIN.", systemImage: "3.circle")
-            Text("No Android phone needed — Vesper talks to your Flipper over Bluetooth LE.")
+    private var setupCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VesperCardHeader(
+                icon: "sparkles",
+                title: "Connect your Flipper",
+                subtitle: "Three quick steps"
+            )
+            DeviceSetupRow(number: "1", icon: "gearshape.fill", title: "Turn Bluetooth on", detail: "On the Flipper: Main Menu → Settings → Bluetooth → ON.")
+            DeviceSetupRow(number: "2", icon: "link", title: "Scan & pair", detail: "Tap Scan above, choose your Flipper and confirm the PIN on both screens.")
+            DeviceSetupRow(number: "3", icon: "bubble.left.and.bubble.right.fill", title: "Talk to Vesper", detail: "Open Chat and ask for something real on your Flipper.")
+            Text("No Android needed — Vesper uses the stock Flipper Bluetooth LE RPC service.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .vesperCard(padding: 16)
+    }
+}
+
+private struct DeviceStatTile: View {
+    let icon: String
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Image(systemName: icon)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(VesperTheme.accent)
+            Text(label.uppercased())
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.footnote.weight(.medium))
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(11)
+        .background(VesperTheme.mutedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+private struct DeviceSetupRow: View {
+    let number: String
+    let icon: String
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(number)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.white)
+                .frame(width: 24, height: 24)
+                .background(VesperTheme.accent, in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Label(title, systemImage: icon)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
     }
 }

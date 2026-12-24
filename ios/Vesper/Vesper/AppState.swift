@@ -52,7 +52,14 @@ final class AppState: ObservableObject {
     """
 
     init() {
-        apiKey = KeychainStore.load()
+        let storedKey = KeychainStore.load()
+        let injectedKey = BuildConfig.openRouterAPIKey
+        if storedKey.isEmpty && !injectedKey.isEmpty {
+            apiKey = injectedKey
+            KeychainStore.save(injectedKey)
+        } else {
+            apiKey = storedKey.isEmpty ? injectedKey : storedKey
+        }
         let storedModel = UserDefaults.standard.string(forKey: Self.modelKey) ?? ""
         model = storedModel.isEmpty ? Self.defaultModel : storedModel
         history = [LLMMessage(role: "system", content: Self.systemPrompt)]
@@ -103,6 +110,7 @@ final class AppState: ObservableObject {
         stopVoiceIfNeeded()
         announcer.stop()
         input = ""
+        sanitizeHistoryForNewRequest()
         chat.append(ChatEntry(.user(text)))
         history.append(LLMMessage(role: "user", content: text))
         let runID = UUID()
@@ -164,6 +172,22 @@ final class AppState: ObservableObject {
         if isListening {
             speech.stop()
             isListening = false
+        }
+    }
+
+    /// Removes an incomplete tool-call turn left behind by Stop / a dropped connection,
+    /// so the next OpenRouter request always has valid assistant-tool / tool-result pairs.
+    private func sanitizeHistoryForNewRequest() {
+        while let last = history.last {
+            if last.role == "tool" {
+                history.removeLast()
+                continue
+            }
+            if last.role == "assistant", let calls = last.toolCalls, !calls.isEmpty {
+                history.removeLast()
+                continue
+            }
+            break
         }
     }
 

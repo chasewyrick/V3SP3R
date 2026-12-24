@@ -37,6 +37,8 @@ struct RootView: View {
             }
             .tag(AppTab.settings)
         }
-        .tint(Color.accentColor)
+        .tint(VesperTheme.accent)
+        .toolbarBackground(VesperTheme.card, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }

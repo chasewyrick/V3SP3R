@@ -38,8 +38,9 @@ struct OpenRouterClient {
             throw ClientError.badURL
         }
 
+        let modelName = model.trimmingCharacters(in: .whitespacesAndNewlines)
         var body: [String: Any] = [
-            "model": model.trimmingCharacters(in: .whitespacesAndNewlines),
+            "model": modelName.isEmpty ? "anthropic/claude-sonnet-4" : modelName,
             "messages": messages.map { Self.wireMessage($0) },
             "tool_choice": "auto",
         ]

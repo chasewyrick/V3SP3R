@@ -36,7 +36,7 @@ Whether you're a security researcher, a red teamer, a CTF competitor, a hardware
 
 ## iOS App
 
-A native SwiftUI iPhone app lives in [`ios/Vesper`](ios/Vesper) — scan and connect to the Flipper over Bluetooth LE, chat through OpenRouter, and approve every action that writes, transmits or deletes. See [`ios/README.md`](ios/README.md) for features, limits, build steps and sideloading. The iOS app is a focused core port; the Android app below remains the most complete version.
+A native SwiftUI iPhone app lives in [`ios/Vesper`](ios/Vesper) — scan and connect to the Flipper over Bluetooth LE, chat through OpenRouter, and approve every action that writes, transmits or deletes. It includes an in-app **Guide** (interactive walkthrough, video tutorials, Wi-Fi/ESP32 GitHub repos, FAQ), **AI voice commands** with optional spoken replies, and a **live Flipper screen mirror + remote**. See [`ios/README.md`](ios/README.md) for features, limits, build steps and sideloading. The iOS app is a focused core port; the Android app below remains the most complete version.
 
 ## Features
 

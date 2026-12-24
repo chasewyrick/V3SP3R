@@ -15,15 +15,23 @@ struct SettingsView: View {
     ]
 
     var body: some View {
-        Form {
-            apiKeySection
-            modelSection
-            voiceSection
-            safetySection
-            activitySection
-            aboutSection
+        ScrollView {
+            VStack(spacing: 16) {
+                apiKeyCard
+                modelCard
+                voiceCard
+                safetyCard
+                activityCard
+                aboutCard
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 24)
         }
+        .background(VesperTheme.background.ignoresSafeArea())
         .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.large)
+        .vesperOrangeNavigation()
         .scrollDismissesKeyboard(.interactively)
         .onAppear { keyDraft = app.apiKey }
         .alert("API key saved", isPresented: $showSaved) {
@@ -35,159 +43,314 @@ struct SettingsView: View {
 
     // MARK: - API key
 
-    private var apiKeySection: some View {
-        Section {
+    private var apiKeyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "key.fill",
+                title: "OpenRouter API key",
+                subtitle: app.apiKey.isEmpty ? "Required for AI chat" : "Saved in the iOS Keychain"
+            )
+
             SecureField("sk-or-v1-…", text: $keyDraft)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($keyFocused)
+                .padding(11)
+                .background(VesperTheme.mutedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            Button("Save API key") {
-                keyFocused = false
-                app.saveAPIKey(keyDraft)
-                keyDraft = app.apiKey
-                showSaved = true
-            }
-            .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            HStack(spacing: 10) {
+                Button {
+                    keyFocused = false
+                    app.saveAPIKey(keyDraft)
+                    keyDraft = app.apiKey
+                    showSaved = true
+                } label: {
+                    Label("Save API key", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(VesperTheme.accent)
+                .disabled(keyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
-            if !app.apiKey.isEmpty {
-                HStack {
-                    Label("Key stored in Keychain", systemImage: "checkmark.seal.fill")
-                        .font(.caption)
-                        .foregroundStyle(Color.green)
-                    Spacer()
-                    Button("Remove", role: .destructive) {
+                if !app.apiKey.isEmpty {
+                    Button(role: .destructive) {
                         app.removeAPIKey()
                         keyDraft = ""
+                    } label: {
+                        Image(systemName: "trash")
                     }
-                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .tint(VesperTheme.danger)
+                    .accessibilityLabel("Remove API key")
                 }
             }
-        } header: {
-            Text("OpenRouter API key")
-        } footer: {
-            Text("Create a key at openrouter.ai → Keys. It is sent only to OpenRouter. Model usage is billed by OpenRouter.")
+
+            if !app.apiKey.isEmpty {
+                Label("Key active", systemImage: "checkmark.seal.fill")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VesperTheme.success)
+            }
+
+            Text("Create a key at openrouter.ai → Keys. It is sent only to OpenRouter; model usage is billed by OpenRouter.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Model
 
-    private var modelSection: some View {
-        Section {
+    private var modelCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "cpu",
+                title: "Model",
+                subtitle: "Any tool-calling model on OpenRouter"
+            )
+
             TextField("Model ID", text: $app.model)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .font(.subheadline.monospaced())
+                .padding(11)
+                .background(VesperTheme.mutedFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            ForEach(suggestedModels, id: \.self) { id in
-                Button {
-                    app.model = id
-                } label: {
-                    HStack {
-                        Text(id)
-                            .font(.callout.monospaced())
-                            .foregroundStyle(Color.primary)
-                        Spacer()
-                        if app.model == id {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(Color.accentColor)
+            VStack(spacing: 0) {
+                ForEach(suggestedModels, id: \.self) { id in
+                    Button {
+                        app.model = id
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(id)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(Color.primary)
+                            Spacer()
+                            if app.model == id {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(VesperTheme.accent)
+                            }
                         }
+                        .padding(.vertical, 8)
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+
+                    if id != suggestedModels.last {
+                        Divider().overlay(VesperTheme.stroke)
+                    }
                 }
-                .buttonStyle(.plain)
             }
-        } header: {
-            Text("Model")
-        } footer: {
-            Text("Any tool-calling model on OpenRouter works. Sonnet 4 is a good default; Hermes 4 is popular for agentic tool use. Type any model ID to override.")
+
+            Text("Good defaults: Claude Sonnet 4, Claude Opus 4.6, Hermes 4, GPT-4o. Type any OpenRouter model ID to override.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Voice
 
-    private var voiceSection: some View {
-        Section {
-            Toggle("Speak AI replies aloud", isOn: $app.speakReplies)
+    private var voiceCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "waveform",
+                title: "Voice",
+                subtitle: "Speak commands, hear replies"
+            )
+
+            Toggle(isOn: $app.speakReplies) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Speak AI replies aloud")
+                        .font(.subheadline.weight(.medium))
+                    Text("Uses the iPhone's system voice")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .tint(VesperTheme.accent)
+
+            Divider().overlay(VesperTheme.stroke)
+
             Label("Tap the mic in Chat, speak your command, then tap the mic again to send.", systemImage: "mic.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-        } header: {
-            Text("Voice")
-        } footer: {
-            Text("Voice commands use Apple's Speech framework (on-device when available). Spoken replies use the system voice. Audio never goes to Vesper or OpenRouter for recognition.")
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("Recognition uses Apple's Speech framework (on-device when available). Audio is never sent to Vesper or OpenRouter for recognition.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Safety
 
-    private var safetySection: some View {
-        Section("How Vesper stays safe") {
-            Label("Low risk reads run automatically.", systemImage: "checkmark.circle")
-            Label("Medium risk changes need one approval.", systemImage: "shield.lefthalf.filled")
-            Label("High risk actions need a second confirmation.", systemImage: "exclamationmark.shield")
-            Label("Only /ext (the SD card) is reachable; internal and system paths are blocked.", systemImage: "lock")
-            Text("Risk levels are assigned in code, not by the model. Every tool call is recorded below.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+    private var safetyCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "lock.shield.fill",
+                title: "Safety & approvals",
+                subtitle: "Risk is enforced in code, not by the model"
+            )
+
+            SettingsInfoRow(icon: "checkmark.circle.fill", tint: VesperTheme.success, title: "Low risk", detail: "Reads run automatically.")
+            SettingsInfoRow(icon: "shield.lefthalf.filled", tint: VesperTheme.warning, title: "Medium risk", detail: "Writes, folder creation and app launches need one approval.")
+            SettingsInfoRow(icon: "exclamationmark.shield.fill", tint: VesperTheme.danger, title: "High risk", detail: "Transmit, emulate, delete, rename, BadUSB and reboot need a second confirmation.")
+            SettingsInfoRow(icon: "folder.fill", tint: VesperTheme.accent, title: "SD-card only", detail: "The AI can only touch /ext/...; /int, /any and .. are blocked.")
         }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - Activity
 
-    private var activitySection: some View {
-        Section("Recent activity") {
+    private var activityCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "list.bullet.rectangle",
+                title: "Recent activity",
+                subtitle: "Last tool calls from your Flipper"
+            )
+
             if app.audit.isEmpty {
                 Text("No tool calls yet.")
+                    .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(Array(app.audit.prefix(12))) { entry in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(entry.tool)
-                                .font(.caption.monospaced().weight(.semibold))
-                            Text(entry.risk.label)
-                                .font(.caption2.weight(.bold))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(riskColor(entry.risk).opacity(0.16))
-                                .clipShape(Capsule())
-                            Spacer()
-                            Text(entry.outcome)
+                let recent = Array(app.audit.prefix(12))
+                VStack(spacing: 0) {
+                    ForEach(recent) { entry in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(entry.tool)
+                                    .font(.caption.monospaced().weight(.semibold))
+                                SettingsRiskBadge(risk: entry.risk)
+                                Spacer()
+                                Text(entry.outcome)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundStyle(entry.outcome == "OK" ? VesperTheme.success : VesperTheme.danger)
+                            }
+                            Text(entry.summary)
                                 .font(.caption)
-                                .foregroundStyle(entry.outcome == "OK" ? Color.secondary : Color.red)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(entry.summary)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        .padding(.vertical, 8)
+
+                        if entry.id != recent.last?.id {
+                            Divider().overlay(VesperTheme.stroke)
+                        }
                     }
                 }
             }
         }
-    }
-
-    private func riskColor(_ risk: RiskLevel) -> Color {
-        switch risk {
-        case .low: return .secondary
-        case .medium: return .orange
-        case .high: return .red
-        }
+        .vesperCard(padding: 16)
     }
 
     // MARK: - About
 
-    private var aboutSection: some View {
-        Section {
-            LabeledContent("App", value: "Vesper 1.0.0")
-            if let url = URL(string: "https://github.com/chasewyrick/V3SP3R") {
-                Link(destination: url) {
-                    Label("V3SP3R on GitHub", systemImage: "link")
-                }
-            }
-            Text("Vesper is an independent SwiftUI iOS port of V3SP3R. Bluetooth LE / RPC transport is based on FlipperHero (MIT). Use only on devices you own or are authorized to test.")
+    private var aboutCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VesperCardHeader(
+                icon: "info.circle.fill",
+                title: "About Vesper",
+                subtitle: "Version 1.0.0 · iOS 17+"
+            )
+
+            Text("A native SwiftUI iPhone app for controlling your Flipper Zero with an AI agent over Bluetooth LE. Built for learning and authorized testing.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-        } header: {
-            Text("About")
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let url = URL(string: "https://github.com/chasewyrick/V3SP3R") {
+                Link(destination: url) {
+                    SettingsLinkRow(icon: "chevron.left.forwardslash.chevron.right", title: "V3SP3R on GitHub", subtitle: "Source, issues and releases")
+                }
+                .buttonStyle(.plain)
+            }
+
+            Text("Bluetooth LE / RPC transport is based on FlipperHero (MIT). Use Vesper only on devices you own or are explicitly authorized to test.")
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .vesperCard(padding: 16)
+    }
+}
+
+private struct SettingsInfoRow: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+private struct SettingsRiskBadge: View {
+    let risk: RiskLevel
+
+    var body: some View {
+        Text(risk.label)
+            .font(.caption2.weight(.bold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color.opacity(0.16))
+            .foregroundStyle(color)
+            .clipShape(Capsule())
+    }
+
+    private var color: Color {
+        switch risk {
+        case .low: return Color.secondary
+        case .medium: return VesperTheme.warning
+        case .high: return VesperTheme.danger
+        }
+    }
+}
+
+private struct SettingsLinkRow: View {
+    let icon: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(VesperTheme.accent)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.primary)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "arrow.up.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }

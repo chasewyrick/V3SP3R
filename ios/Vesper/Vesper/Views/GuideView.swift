@@ -18,27 +18,54 @@ struct GuideView: View {
     ]
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 22) {
-                heroSection
-                checklistSection
-                walkthroughSection
-                samplePromptsSection
-                capabilitiesSection
-                videosSection
-                wifiResourcesSection
-                foldersSection
-                faqSection
-                officialLinksSection
-                safetyFooter
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 22) {
+                    heroSection
+                    quickNav(proxy: proxy)
+                    checklistSection.id(GuideJump.checklist)
+                    walkthroughSection.id(GuideJump.walkthrough)
+                    samplePromptsSection.id(GuideJump.prompts)
+                    capabilitiesSection.id(GuideJump.capabilities)
+                    videosSection.id(GuideJump.videos)
+                    wifiResourcesSection.id(GuideJump.wifi)
+                    foldersSection.id(GuideJump.folders)
+                    faqSection.id(GuideJump.faq)
+                    officialLinksSection.id(GuideJump.links)
+                    safetyFooter
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 28)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 28)
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background(VesperTheme.background.ignoresSafeArea())
         .navigationTitle("Guide")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
+        .vesperOrangeNavigation()
+    }
+
+    private func quickNav(proxy: ScrollViewProxy) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(GuideJump.allCases, id: \.self) { jump in
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            proxy.scrollTo(jump, anchor: .top)
+                        }
+                    } label: {
+                        Label(jump.title, systemImage: jump.icon)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(VesperTheme.accentDeep)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(VesperTheme.card, in: Capsule())
+                            .overlay(Capsule().stroke(VesperTheme.stroke, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
     }
 
     // MARK: - Hero
@@ -48,7 +75,7 @@ struct GuideView: View {
             HStack(spacing: 8) {
                 Image(systemName: "sparkles")
                     .font(.title2)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(VesperTheme.accent)
                 Text("Your Flipper, with an AI copilot")
                     .font(.title2.weight(.bold))
             }
@@ -98,8 +125,7 @@ struct GuideView: View {
                     action: { app.selectedTab = .chat }
                 )
             }
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .vesperSurface(radius: 16)
         }
     }
 
@@ -148,7 +174,7 @@ struct GuideView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<pages.count, id: \.self) { index in
                         Circle()
-                            .fill(index == walkthroughPage ? Color.accentColor : Color.secondary.opacity(0.3))
+                            .fill(index == walkthroughPage ? VesperTheme.accent : Color.secondary.opacity(0.3))
                             .frame(width: 7, height: 7)
                     }
                 }
@@ -183,7 +209,7 @@ struct GuideView: View {
                     } label: {
                         HStack(spacing: 10) {
                             Image(systemName: "sparkles")
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(VesperTheme.accent)
                             Text(prompt)
                                 .font(.subheadline)
                                 .foregroundStyle(Color.primary)
@@ -194,8 +220,7 @@ struct GuideView: View {
                                 .foregroundStyle(Color.secondary)
                         }
                         .padding(12)
-                        .background(Color(.secondarySystemBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .vesperSurface(radius: 12)
                     }
                     .buttonStyle(.plain)
                 }
@@ -236,8 +261,7 @@ struct GuideView: View {
                     .font(.subheadline.weight(.medium))
             }
             .padding(12)
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .vesperSurface(radius: 14)
         }
     }
 
@@ -283,7 +307,7 @@ struct GuideView: View {
             }
             Text("Only scan, test or transmit against networks and devices you own or have explicit written authorization to test. Interfering with public networks or safety systems is illegal.")
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(Color.orange)
+                .foregroundStyle(VesperTheme.warning)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -306,8 +330,7 @@ struct GuideView: View {
                 }
             }
             .padding(12)
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .vesperSurface(radius: 14)
             Text("Folder names vary slightly by firmware. Vesper only reads or writes under /ext; /int and system paths are blocked.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -338,8 +361,7 @@ struct GuideView: View {
                     }
                 }
             }
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .vesperSurface(radius: 14)
         }
     }
 
@@ -354,7 +376,7 @@ struct GuideView: View {
                         Link(destination: url) {
                             HStack(spacing: 10) {
                                 Image(systemName: GuideLink.all[index].icon)
-                                    .foregroundStyle(Color.accentColor)
+                                    .foregroundStyle(VesperTheme.accent)
                                     .frame(width: 22)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(GuideLink.all[index].title)
@@ -379,8 +401,7 @@ struct GuideView: View {
                     }
                 }
             }
-            .background(Color(.secondarySystemBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .vesperSurface(radius: 14)
         }
     }
 
@@ -394,6 +415,38 @@ struct GuideView: View {
 }
 
 // MARK: - Data models
+
+private enum GuideJump: String, CaseIterable, Hashable {
+    case checklist, walkthrough, prompts, capabilities, videos, wifi, folders, faq, links
+
+    var title: String {
+        switch self {
+        case .checklist: return "Start"
+        case .walkthrough: return "Walkthrough"
+        case .prompts: return "Prompts"
+        case .capabilities: return "Features"
+        case .videos: return "Videos"
+        case .wifi: return "Wi-Fi repos"
+        case .folders: return "Folders"
+        case .faq: return "Troubleshooting"
+        case .links: return "Links"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .checklist: return "checklist"
+        case .walkthrough: return "map.fill"
+        case .prompts: return "text.bubble.fill"
+        case .capabilities: return "square.grid.2x2.fill"
+        case .videos: return "play.rectangle.fill"
+        case .wifi: return "wifi"
+        case .folders: return "folder.fill"
+        case .faq: return "wrench.and.screwdriver.fill"
+        case .links: return "link"
+        }
+    }
+}
 
 private struct WalkthroughPage: Identifiable {
     let id = UUID()
@@ -677,7 +730,7 @@ private struct GuideSectionHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(VesperTheme.accent)
             Text(title)
                 .font(.title3.weight(.bold))
         }
@@ -695,7 +748,7 @@ private struct GuideTaskRow: View {
         HStack(alignment: .center, spacing: 10) {
             Image(systemName: done ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
-                .foregroundStyle(done ? Color.green : Color.secondary)
+                .foregroundStyle(done ? VesperTheme.success : Color.secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(.subheadline.weight(.medium))
@@ -725,9 +778,9 @@ private struct WalkthroughCard: View {
             HStack {
                 Image(systemName: page.icon)
                     .font(.title2)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(VesperTheme.accent)
                     .frame(width: 42, height: 42)
-                    .background(Color.accentColor.opacity(0.12))
+                    .background(VesperTheme.accent.opacity(0.12))
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Spacer()
                 Text("Step \(index + 1) of \(total)")
@@ -747,7 +800,7 @@ private struct WalkthroughCard: View {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "lightbulb.fill")
                     .font(.caption)
-                    .foregroundStyle(Color.yellow)
+                    .foregroundStyle(VesperTheme.warning)
                     .padding(.top, 1)
                 Text(page.tip)
                     .font(.caption)
@@ -774,8 +827,7 @@ private struct WalkthroughCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .vesperSurface(radius: 16)
     }
 }
 
@@ -788,7 +840,7 @@ private struct GuideFeatureCard: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: icon)
                 .font(.headline)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(VesperTheme.accent)
             Text(title)
                 .font(.subheadline.weight(.semibold))
             Text(detail)
@@ -798,8 +850,7 @@ private struct GuideFeatureCard: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(12)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .vesperSurface(radius: 14)
     }
 }
 
@@ -834,7 +885,7 @@ private struct GuideVideoCard: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(
                         LinearGradient(
-                            colors: [Color.accentColor.opacity(0.95), Color(red: 0.45, green: 0.18, blue: 0.05)],
+                            colors: [VesperTheme.accent.opacity(0.95), Color(red: 0.45, green: 0.18, blue: 0.05)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
@@ -863,8 +914,7 @@ private struct GuideVideoCard: View {
                 .foregroundStyle(Color.secondary)
         }
         .padding(10)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .vesperSurface(radius: 14)
     }
 }
 
@@ -875,9 +925,9 @@ private struct GuideResourceCard: View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: resource.icon)
                 .font(.headline)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(VesperTheme.accent)
                 .frame(width: 30, height: 30)
-                .background(Color.accentColor.opacity(0.12))
+                .background(VesperTheme.accent.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
                 Text(resource.name)
@@ -897,8 +947,8 @@ private struct GuideResourceCard: View {
                     .font(.caption2.weight(.bold))
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
-                    .background(Color.accentColor.opacity(0.14))
-                    .foregroundStyle(Color.accentColor)
+                    .background(VesperTheme.accent.opacity(0.14))
+                    .foregroundStyle(VesperTheme.accent)
                     .clipShape(Capsule())
                     .padding(.top, 2)
             }
@@ -908,7 +958,6 @@ private struct GuideResourceCard: View {
                 .padding(.top, 3)
         }
         .padding(12)
-        .background(Color(.secondarySystemBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .vesperSurface(radius: 14)
     }
 }
